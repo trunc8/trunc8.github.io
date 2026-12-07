@@ -5,15 +5,21 @@ import PostLayout from '../../layouts/PostLayout.astro';
 export async function getStaticPaths() {
   const posts = await getCollection('blog');
   const sorted = posts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+  // Drafts are still built (unlisted, so existing links keep working) but are
+  // left out of the older/newer navigation chain.
+  const listed = sorted.filter((p) => !p.data.draft);
 
-  return sorted.map((post, i) => ({
-    params: { slug: post.slug },
-    props: {
-      post,
-      prevPost: sorted[i + 1] ?? null,
-      nextPost: sorted[i - 1] ?? null,
-    },
-  }));
+  return sorted.map((post) => {
+    const i = listed.indexOf(post);
+    return {
+      params: { slug: post.slug },
+      props: {
+        post,
+        prevPost: i >= 0 ? listed[i + 1] ?? null : null,
+        nextPost: i >= 0 ? listed[i - 1] ?? null : null,
+      },
+    };
+  });
 }
 
 const { post, prevPost, nextPost } = Astro.props;

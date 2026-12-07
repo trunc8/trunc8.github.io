@@ -7,7 +7,7 @@ date: "Mar '21 - Apr '21"
 category: "Motion Planning"
 tags: ["Robotics", "Motion Planning", "ML"]
 repo: "https://github.com/trunc8/multirobot-efficient-search-path-planning"
-blog: "https://trunc8.github.io/2021/04/01/pr-mespp"
+blog: "/writing/pr-mespp"
 ---
 
 Capture of a moving target using Mixed Integer Linear Programming. Implementation from scratch of 'MILP Models for Multi-Robot Non-Adversarial Search' paper.

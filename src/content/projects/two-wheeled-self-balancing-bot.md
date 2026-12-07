@@ -8,7 +8,7 @@ category: "Robotics"
 tags: ["Robotics", "Controls"]
 videoId: "zCnvgg1dpSY"
 demo: "https://youtu.be/zCnvgg1dpSY"
-blog: "https://trunc8.github.io/2020/12/15/doc-self-balancing-bot"
+blog: "/writing/doc-self-balancing-bot"
 ---
 
 Demonstrates the inverted pendulum problem using a two-wheeled bot and input from gyroscope+accelerometer module.

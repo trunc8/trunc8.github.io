@@ -14,5 +14,5 @@ export const social = [
     href: "https://www.youtube.com/channel/UCuFFiiiCyaLEBVkKoUevKxg",
     icon: "youtube",
   },
-  { name: "Twitter", href: "https://twitter.com/trunc8s", icon: "twitter" },
+  { name: "X", href: "https://x.com/trunc8s", icon: "twitter" },
 ] as const;

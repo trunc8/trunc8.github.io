@@ -6,8 +6,8 @@ imageAlt: "HIL-SERL actor-learner architecture on LeRobot SO-101"
 date: "Feb '26"
 category: ML
 tags: [ML, Reinforcement Learning, Robotics]
-featured: false
-order: 4
+featured: true
+order: 1
 blog: "https://indraneelpatil.github.io/blog/2026/hil-serl/"
 ---
 

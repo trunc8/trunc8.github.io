@@ -8,6 +8,8 @@ interface Props {
 const { title, description = "Siddharth Saha — Robotics & ML Engineer. Building intelligent robots at Tesla.", ogImage = "/img/profile-pic.jpg" } = Astro.props;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const ogImageURL = new URL(ogImage, Astro.site);
+// The default image is a square headshot; a large-image card would crop it badly.
+const twitterCard = ogImage === "/img/profile-pic.jpg" ? "summary" : "summary_large_image";
 ---
 
 <meta charset="utf-8" />
@@ -31,7 +33,7 @@ const ogImageURL = new URL(ogImage, Astro.site);
 <meta property="og:site_name" content="Siddharth Saha" />
 
 <!-- Twitter -->
-<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:card" content={twitterCard} />
 <meta name="twitter:url" content={canonicalURL} />
 <meta name="twitter:title" content={title} />
 <meta name="twitter:description" content={description} />
@@ -53,7 +55,7 @@ const ogImageURL = new URL(ogImage, Astro.site);
   "sameAs": [
     "https://github.com/trunc8",
     "https://linkedin.com/in/sahasiddharth611",
-    "https://twitter.com/trunc8s",
+    "https://x.com/trunc8s",
     "https://www.youtube.com/channel/UCuFFiiiCyaLEBVkKoUevKxg"
   ]
 })} />

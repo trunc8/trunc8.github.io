@@ -234,15 +234,15 @@ Image
 
 # Only works in Markdown Preview Renderer
 <p align="center">
-![Siddharth](https://trunc8.github.io/assets/img/profile-pic.jpg "Siddharth Saha"){:width="200px" height="200px"}
+![Siddharth](/img/profile-pic.jpg "Siddharth Saha"){:width="200px" height="200px"}
 </p>
 
 # Left aligned (Height doesn't work with Kramdown; Fails for GitHub)
-![Siddharth](https://trunc8.github.io/assets/img/profile-pic.jpg "Siddharth Saha"){:width="200px"}
+![Siddharth](/img/profile-pic.jpg "Siddharth Saha"){:width="200px"}
 
 # Centering for GitHub and Kramdown:
 <p align="center">
-    <img src="https://trunc8.github.io/assets/img/profile-pic.jpg" width="200">
+    <img src="/img/profile-pic.jpg" width="200">
 </p>
 ````
 ---
