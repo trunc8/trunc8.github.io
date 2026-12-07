@@ -10,8 +10,8 @@ draft: false
 
 There are two tracks of self-development I have in mind:
 
-- **Familiarizing with famous opensource robotic packages** --- This is to know what's the best out there by running their example demonstrations, even if I don't get the maths yet
-- **Making a library of my own implementations** --- This is to re-invent the wheels by consolidating the maths and my intuition, attempting to bridge the gap of what I know and what's out there
+- **Familiarizing with famous opensource robotic packages**: This is to know what's the best out there by running their example demonstrations, even if I don't get the maths yet
+- **Making a library of my own implementations**: This is to re-invent the wheels by consolidating the maths and my intuition, attempting to bridge the gap of what I know and what's out there
 
 This blog attempts to journal my odyssey through the first track.
 
@@ -72,7 +72,7 @@ catkin build grid_map
 ### Simpletest package
 [trunc8/grid_map_simpletest](https://github.com/trunc8/grid_map_simpletest)
 
-Learned a new aspect of ROS CMakeLists.txt while writing the above simpletest. The `grid_map` library source code is not accessible even if you include the relevant package names. You have to link to the library using the following code --
+Learned a new aspect of ROS CMakeLists.txt while writing the above simpletest. Listing `grid_map_core` and the other packages in `find_package(catkin REQUIRED COMPONENTS ...)` makes their headers available, but the build still fails with undefined references until you link your executable against their libraries:
 
 ```cmake
 target_link_libraries(${PROJECT_NAME}_node
@@ -80,7 +80,7 @@ target_link_libraries(${PROJECT_NAME}_node
 )
 ```
 
-I created this grid map after figuring out the APIs from `grid_map` source code ---
+I created this grid map after figuring out the APIs from `grid_map` source code:
 
 ![RViz Demo](/img/content/testing-opensource/grid_map_simpletest.png)
 
@@ -105,18 +105,22 @@ I created this grid map after figuring out the APIs from `grid_map` source code 
 ```sh
 cd $ROOT_DIR
 cd opensource_ws/src
+git clone https://github.com/ANYbotics/kindr.git
+git clone https://github.com/ANYbotics/kindr_ros.git
+git clone https://github.com/ANYbotics/message_logger.git
 git clone https://github.com/ANYbotics/grid_map.git
-catkin build grid_map
+git clone https://github.com/ANYbotics/elevation_mapping.git
+catkin build elevation_mapping
 ```
 
-*Aside --- I tried building it on ROS Melodic as well. Melodic fixes below:*
+*Aside: I tried building it on ROS Melodic as well. Melodic fixes below:*
 
 - https://github.com/ANYbotics/grid_map/issues/292: Replace `filter_base.hpp` with `filter_base.h`, `filter_chain.hpp` with `filter_chain.h`
 - https://github.com/ANYbotics/grid_map/issues/355 They have fixed things in Noetic, not in Melodic. Ended up commenting out the line:
-    ```makefile
+    ```cmake
     # find_package(TBB 2020.1 EXACT REQUIRED)
     ```
-- https://github.com/ANYbotics/elevation_mapping/issues/151They seem to have fixed this in Noetic, not in Melodic. Changed `PCL_MAKE_ALIGNED_OPERATOR_NEW` to `EIGEN_MAKE_ALIGNED_OPERATOR_NEW` in elevation_mapping package `PointXYZRGBConfidenceRatio.hpp`.
+- https://github.com/ANYbotics/elevation_mapping/issues/151: They seem to have fixed this in Noetic, not in Melodic. Changed `PCL_MAKE_ALIGNED_OPERATOR_NEW` to `EIGEN_MAKE_ALIGNED_OPERATOR_NEW` in elevation_mapping package `PointXYZRGBConfidenceRatio.hpp`.
 
 ### Simpletest package
 [trunc8/elevation_mapping_simpletest](https://github.com/trunc8/elevation_mapping_simpletest)
@@ -162,7 +166,7 @@ catkin build ocs2_legged_robot_ros ocs2_self_collision_visualization
 
 ### Simpletest
 ```sh
-source $ROOT_DIR/devel/setup.zsh
+source $ROOT_DIR/opensource_ws/devel/setup.zsh
 roslaunch ocs2_legged_robot_ros legged_robot_ddp.launch
 ```
 

@@ -1,5 +1,5 @@
 ---
-title: "Finding intuitive sense in controls jargons"
+title: "Finding intuitive sense in controls jargon"
 pubDate: 2021-12-25
 description: "Building intuition for control theory concepts including LQR, MPC, system identification, and more"
 theme: "Motion Planning & Navigation"
@@ -8,7 +8,7 @@ mathjax: true
 draft: false
 ---
 
-### Listing the jargons
+### Listing the jargon
 - [x] $H_2$ control
 - [ ] Full state feedback (aka Pole placement)
 - [ ] Controllability; Observability; controller canonical form; observer canonical form
@@ -19,7 +19,7 @@ draft: false
 - [x] Riccati Equation
 - [x] LQR (Linear Quadratic Regulator)
 - [x] LQE (Linear Quadratic Estimator), LQG (Linear Quadratic Gaussian), Separation Principle
-- [x] MPC (Model Predictive Control), GPC (Global Predictive Control), DMC (Dynamic Matrix Control)
+- [x] MPC (Model Predictive Control), GPC (Generalized Predictive Control), DMC (Dynamic Matrix Control)
 - [x] System Identification
 - [x] Underactuation
 - [ ] ZMP (Zero Moment Point)
@@ -36,14 +36,14 @@ draft: false
 
 #### $H_2$ control
 - Consists of internally stabilizing the control system while minimizing the $H_2$ norm of its transfer function
-- The $H_2$ norm of a stable system $H$ is the root-mean-square of the impulse response of the system
+- The $H_2$ norm of a stable system $H$ is the square root of the total energy of its impulse response, $\|H\|_2 = \sqrt{\int_0^\infty \operatorname{tr}\left(h(t)^T h(t)\right) dt}$. Equivalently, it is the RMS value of the output when the system is driven by unit-intensity white noise
 
 
 #### Classical v/s Modern Control
 
 Classical | Modern
 --- | ---
-Uses the Laplace transform to change an Ordinary Differential Equation (ODE) in the time domain into a regular algebraic polynomial in the frequency domain. Once a given system has been converted into the frequency domain it can be manipulated with greater ease. | Instead of changing domains to avoid the complexities of time-domain ODE mathematics, converts the differential equations into a system of lower-order time domain equations called state equations, which can then be manipulated using techniques from linear algebra.
+Uses the Laplace transform to change an Ordinary Differential Equation (ODE) in the time domain into a regular algebraic polynomial in the frequency domain. Once a given system has been converted into the frequency domain it can be manipulated with greater ease. | Instead of changing domains to avoid the complexities of time-domain ODE mathematics, converts an $n$-th order differential equation into a system of $n$ first-order time domain equations called state equations, which can then be manipulated using techniques from linear algebra.
 
 <br/>
 TL;DR: Modern control theory uses state space model.
@@ -93,15 +93,16 @@ $$
 
 $$\begin{array}{ll}\text { subject to } & \dot{x}=A x+B u \\ & y=x \\ & x(0)-\text { Given }\end{array}$$
 
-$x$ is system state, $y$ is output, $u$ is input
-Optimal controller is of the form $u(t) = K.x(t)$
-where $K$ is obtained from the Riccati Equation
+$x$ is system state, $y$ is output, $u$ is input.
+The optimal controller is linear state feedback, $u(t) = -K(t)\,x(t)$ with $K(t) = R^{-1}B^T P(t)$,
+where $P(t)$ is obtained by integrating the Riccati differential equation backwards from $P(T) = Q_f$.
+For an infinite horizon ($T \to \infty$), $K$ becomes constant and $P$ solves the CARE above.
 
 - Difficulty in finding the right weighting factors limits the application of the LQR based controller synthesis
 
 
 #### LQE, LQG and Separation Principle
-- LQE (Linear–quadratic estimator) is the best possible estimator under some assumptions. Under the assumption of Gaussian noise, we can use the Kalman filter as our LQE
+- LQE (Linear–quadratic estimator) is the Kalman filter. It is the best *linear* estimator (minimum mean-square error) for a linear system with known noise covariances, and when the noise is Gaussian it is the best estimator of any kind
 - LQG (Linear–quadratic–Gaussian) just means using LQR and LQE at the same time
 - Concerns linear systems driven by additive white Gaussian noise
 - Simply a combination of a Kalman filter (a linear–quadratic state estimator (LQE)) together with a linear–quadratic regulator (LQR).
@@ -113,11 +114,9 @@ $$
 
 $$\begin{array}{ll}\text { subject to } & \dot{x}=A x+B u+w \\ & y=C x+v \\ & x(0)-\text { Given } \\ & v, w-\text { Gaussian noises }\end{array}$$
 
-$x$ is system state, $y$ is output, $u$ is input
-Optimal controller is of the form $u(t) = K.x'(t)$
-where $K$ is obtained from the Riccati Equation and
-$x'$ is estimate of the state
-Due to random noise the state $x$ is not directly observed. Thus, estimate of the state $x'$ is obtained from the output $y$ using a Kalman filter
+$x$ is system state, $y$ is output, $u$ is input.
+The optimal controller is $u(t) = -K(t)\,\hat{x}(t)$, where $K$ is the LQR gain from the Riccati equation and $\hat{x}$ is the estimate of the state.
+The state $x$ is not directly observed (we only see the noisy output $y$), so $\hat{x}$ is obtained from $y$ using a Kalman filter
 
 
 #### MPC
@@ -130,7 +129,7 @@ Due to random noise the state $x$ is not directly observed. Thus, estimate of th
 #### System Identification
 - The field of system identification uses statistical methods to build mathematical models of dynamical systems from measured data.
 
-- Model predictive control determines the next action indirectly. The term "model" is referencing to a forward model which doesn't provide the correct action but simulates a scenario. A forward model is equal to a physics engine used in game programming. The model takes an input and calculates the future state of the system.
+- Model predictive control determines the next action indirectly. The term "model" is referencing to a forward model which doesn't provide the correct action but simulates a scenario. A forward model is similar to a physics engine used in game programming. The model takes an input and calculates the future state of the system.
 
 - The reason why dedicated forward models are constructed, is because it allows one to divide the overall control process. The first question is how to predict future states of the system. That means, to simulate a plant over a timespan for different input values. And the second task is to search for a sequence of input values which brings the plant into a goal state. This is called predictive control.
 
@@ -141,9 +140,9 @@ Due to random noise the state $x$ is not directly observed. Thus, estimate of th
 
 MPC | LQR
 --- | ---
-Re-solves optimization online at each timestep over a finite receding horizon | Computes a fixed optimal gain matrix (offline for infinite-horizon, or via backward pass for finite-horizon)
+Re-solves optimization online at each timestep over a finite receding horizon | Computes the optimal gain offline (from the algebraic Riccati equation for infinite horizon, or a backward Riccati pass for finite horizon)
 Can handle constraints on states and inputs | No constraint handling
-A new solution is computed at every control step | Uses the same gain matrix $K$ for all time
+A new solution is computed at every control step | Gain is constant for infinite horizon and time-varying $K(t)$ for finite horizon, but always precomputed
 
 <br/>
 
@@ -153,7 +152,7 @@ Model predictive control and linear-quadratic regulators are both expressions of
 
 
 #### Underactuation
-Technical term used in robotics and control theory to describe mechanical systems that cannot be commanded to follow arbitrary trajectories in configuration space.
+Technical term used in robotics and control theory to describe mechanical systems that cannot be commanded to follow arbitrary trajectories in configuration space. Typically this is because there are fewer independent actuators than degrees of freedom (e.g. a cart-pole, an Acrobot, or a legged robot's floating base).
 
 
 #### Admittance v/s Impedance control

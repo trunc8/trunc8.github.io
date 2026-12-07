@@ -26,8 +26,8 @@ allowfullscreen></iframe>
 1. [Debugging Demos](#debugging-demos)
 1. [Profiling Methods](#profiling-methods)
 1. [Features of C++](#features-of-c)
-1. [Gotcha Moments for me](#gotcha-moments-for-me)
 1. [Repository of C++ code for Common Tasks](#repository-of-c-code-for-common-tasks)
+1. [Gotcha Moments for me](#gotcha-moments-for-me)
 1. [Appendix](#appendix)
 1. [References](#references)
 
@@ -38,20 +38,20 @@ This blog contains material that I prepared for my recitation "Efficient C++." I
 ### Data Structures
 An Abstract Data Type is an interface for interacting with data. It defines operations and results, but not how they're implemented. Examples:
 
-- Min/Max Heap
-- Lookup Table
-- Singly and doubly Linked List
+- Priority Queue
+- List
 - Set
 - Stack
 - Queue
 - Map
 - Tree
+- Graph
 
-Data Structure is an implementation of an Abstract Data Type. Data structures you should know for robot planning:
+Data Structure is an implementation of an Abstract Data Type. For example, a priority queue is usually implemented as a binary heap, and a list as an array or a linked list. Data structures you should know for robot planning:
 
-- unordered_map and unordered_set: O(1) access
-- map and set: Always sorted and no repetitions
-- priority_queue: Implements a min heap
+- unordered_map and unordered_set: average O(1) lookup, insertion and deletion (hash table)
+- map and set: keys always sorted and unique, O(log n) operations (balanced binary search tree)
+- priority_queue: a binary heap. It is a **max** heap by default. For a min heap (e.g. the open list in A* or Dijkstra), use `std::priority_queue<T, std::vector<T>, std::greater<T>>`
 - stack and queue
 - list
 - Graph: Adjacency Matrix, Adjacency List, (Vertices, Edges)
@@ -59,9 +59,9 @@ Data Structure is an implementation of an Abstract Data Type. Data structures yo
 
 
 ### Principles while Choosing Data Structure
-1. Data Access Patterns: If you need fast access to elements by index, arrays or hash tables are suitable. For sequential access, linked lists are efficient.
+1. Data Access Patterns: For fast access by index, use arrays/vectors. For fast access by key, use hash tables. For sequential traversal, arrays/vectors are usually fastest because their elements are contiguous in memory (cache friendly).
 2. Data Relationship: Use trees for hierarchical data, graphs for interconnected data. For example, trees are ideal for family trees, while graphs suit social networks.
-3. Frequency of Operations: If your application involves frequent additions and deletions, dynamic data structures like linked lists or balanced trees can be more efficient than arrays.
+3. Frequency of Operations: If your application involves frequent insertions and deletions in the middle of a sequence, linked lists (O(1) at a known position) or balanced trees (O(log n)) can be more efficient than arrays (O(n) shifting).
 4. Memory Efficiency: Consider the memory overhead of each data structure. For instance, linked lists consume more memory than arrays due to storage of additional pointers.
 
 Specific to robot planning problems:
@@ -71,14 +71,15 @@ Specific to robot planning problems:
 
 
 ### How to Optimize Code?
-- Strength reduction: Replace sum of first N integers with the formula
+- Strength reduction: Replace an expensive operation with a cheaper equivalent, e.g. replace `i * stride` inside a loop with a running addition, or `x / 2` with `x >> 1` for unsigned integers. Compilers do much of this automatically with `-O2`
+- Closed forms: Replace a loop that sums the first N integers with N(N+1)/2
 - Check if there are more efficient data structures based on the most frequent operation on the data structure (like lookup table)
 - Use Algorithms with faster time complexity (Big O)
 
 
 ### What is Debugging and Profiling?
 #### Debugging
-Debugging means to look for bugs and their cause in applications. A bug can be an error or just some unexpected behaviour (e.g. a user complains that he/she receives an error when he/she uses an invalid date format). The problem is that the error may occur several lines of code after the actual bug. Therefore, we need principles of debugging to quickly locate the bug. Typically a debugger is used that can pause the execution of an application, examine variables and manipulate them.
+Debugging means to look for bugs and their cause in applications. A bug can be an error or just some unexpected behaviour (e.g. a user complains that they receive an error when they use an invalid date format). The problem is that the error may occur several lines of code after the actual bug. Therefore, we need principles of debugging to quickly locate the bug. Typically a debugger is used that can pause the execution of an application, examine variables and manipulate them.
 
 #### Profiling
 Profiling typically refers to CPU Profiling. It's a method to detect how long each function or each line of code takes to run and how often it gets executed. The profiler is used to find the bottlenecks in the code. Once you detect it, you might greatly increase the speed of execution by applying efficient C++ principles to the bottleneck.
@@ -203,22 +204,27 @@ This is the simplest form of profiling based on timing blocks of code. Print tim
 
 ```cpp
 #include <chrono> // At the top
+#include <cstdio>
 
-auto start = std::chrono::high_resolution_clock::now();
+// steady_clock is monotonic, so it is the right clock for measuring intervals.
+// high_resolution_clock may be an alias for system_clock, which can jump.
+auto start = std::chrono::steady_clock::now();
 /**
 * Some computation
 */
-auto end = std::chrono::high_resolution_clock::now();
+auto end = std::chrono::steady_clock::now();
 auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
 printf("Wall clock time: %.2f s\n", duration / 1.0e6);
 ```
 
 #### With tools
-CPU Profiler: Samples CPU each millisecond to check execution is currently inside which function
+A sampling CPU profiler interrupts the program at a fixed rate (for example, every millisecond) and records which function is executing. Functions that show up in many samples are where the time goes.
 
 Names of some tools:
 
-- Valgrind
+- `perf` (Linux)
+- Valgrind's `callgrind` (exact instruction counts, slower)
+- `gprof` (compile with `-pg`)
 - TAU - Tuning and Analysis Utilities
 
 Steps: [1](https://stackoverflow.com/a/771005), [2](https://stackoverflow.com/questions/40323919/profile-c-program-in-perf)
@@ -229,7 +235,8 @@ When to use?
 - Universal truths
 - For ensuring that assumptions which the code is based on are actually true in reality, before the code continues processing under those assumptions
 - Indicate that you're breaking your own contract, your program invariants
-- Example: Frequency calculated from a stream of functions becomes negative. Useful in debugging. Asserts must never fail
+- Example: a frequency computed from a stream of events must never be negative. If an assert fails, it is a bug in your program, not bad input
+- `assert` is compiled out when `NDEBUG` is defined (typical release builds), so never put code with side effects inside an assert
 
 #### Operator overloading
 Check the example usage in my [Foreign Exchange Converter](https://github.com/trunc8/fx-converter-cpp) project. Relevant snippets from the project code:
@@ -266,6 +273,8 @@ int main(void) {
   auto validateCurrency = [valid_curr](string curr) -> bool {
     return valid_curr.find(curr) != valid_curr.end();
   };
+  // [valid_curr] captures the set by value (a copy). [&valid_curr] would
+  // capture it by reference and avoid the copy.
 
   if (!validateCurrency(curr1) || !validateCurrency(curr2)) {
     cout << "Please use valid currency code. Exiting.\n";
@@ -278,7 +287,7 @@ int main(void) {
 ```
 
 #### File IO
-Check the example usage in my [Foreign Exchange Converter](https://github.com/trunc8/fx-converter-cpp) project. We have `currency_codes.txt` as a text file in the same directory. Relevant snippets from the project code:
+Check the example usage in my [Foreign Exchange Converter](https://github.com/trunc8/fx-converter-cpp) project. We have `currency_codes.txt` as a text file in the same directory. Relevant snippets from the project code (the more common idiom is `while (getline(input, line))`, which stops as soon as a read fails):
 ```cpp
 #include <fstream>
 
@@ -298,14 +307,10 @@ void fetchValidCurrency(set<string> &valid_curr) {
 }
 ```
 
-#### Inheritance
-
-
 #### Smart Pointers
 ```cpp
 #include <iostream>
 #include <memory>
-#include <math.h>
 
 /** WITHOUT UNIQUE POINTERS
  struct Node {
@@ -322,7 +327,7 @@ void fetchValidCurrency(set<string> &valid_curr) {
  };
  */
 
-// WITH UNIQUE POINTERS
+// WITH UNIQUE POINTERS (std::make_unique needs C++14)
 struct Node {
     std::unique_ptr<int[]> arr;
     std::unique_ptr<int> num;
@@ -358,46 +363,6 @@ int main() {
 ```
 
 
-#### C++11 Features: auto, range-based loops, initializer lists
-
-
-#### Template
-
-
-#### Exception
-
-
-#### STL Examples
-- Vector
-<!-- ```cpp
-int arr[5] = {10,20,30};
-std::vector<int> vec = {10,20,30};
-``` -->
-
-- Deque
-
-
-- List
-
-
-- Array
-
-
-- Set
-
-
-- Map
-
-
-- Multiset and Multimap
-
-
-- Unordered_set
-
-
-- Unordered_map
-
-
 ### Repository of C++ code for Common Tasks
 Sort vector `nums` while keeping track of indices
 
@@ -411,12 +376,14 @@ sort(vp.begin(), vp.end()); // By default sorts using the first item
 
 Convert a string `str` to upper case
 ```cpp
-std::transform(str.begin(), str.end(), str.begin(), ::toupper);
+// Cast to unsigned char: passing a negative char to toupper is undefined behavior
+std::transform(str.begin(), str.end(), str.begin(),
+               [](unsigned char c) { return std::toupper(c); });
 ```
 
 ### Gotcha Moments for me
 - Clarification about pointers
-    - Even they're subject to the pass by value and pass by reference rule
+    - Pointers are also passed by value. A function receives a copy of the pointer, so it can modify the object pointed to, but reassigning the pointer itself is not visible to the caller unless you pass the pointer by reference (`ListNode*&`)
 - `nullptr`, not `NULL`
 
 ```cpp
@@ -477,22 +444,16 @@ public:
 - GDB
 - Valgrind
 - Setting MALLOC_CHECK_=3 and MALLOC_PERTURB_ environment variables.
-- Using CPPcheck for static code analysis - Here we can find the list of all checks done by CPPCheck https://sourceforge.net/p/cppcheck/wiki/ListOfChecks/
-- [Gperf tools](https://github.com/gperftools/gperftools) (Tcmalloc, Heap Checker, Heap Profiler, CPU Profiler):
-    - Heap Profiler
-    - Heap Checker
-    - CPU Profiler
-- [Perf tool](https://lacasa.uah.edu/portal/Upload/tutorials/perf.tool/PerfTool.pdf)
-    - Perf record makes perf.data executable in the same directory. Perf report is used to read the perf.data file and prints the profiled output.
-    - Usage : perf record ./dist/Debug/GNU-Linux/latencycapture unicast_config.cfg
-    - perf report
-    - Important : If you don't want to undergo recompilation of binary again, then run your executable. And then run command
-    - perf top -p <pid>
-    - It will display the cpu time function wise. The functions consuming much of the cpu time will be on the top of the stack always.
+- Cppcheck for static code analysis. [List of checks](https://sourceforge.net/p/cppcheck/wiki/ListOfChecks/)
+- [gperftools](https://github.com/gperftools/gperftools) (Google Performance Tools): tcmalloc, heap checker, heap profiler, CPU profiler
+- [perf](https://lacasa.uah.edu/portal/Upload/tutorials/perf.tool/PerfTool.pdf)
+    - `perf record -g ./my_program args` runs the program and writes samples to a `perf.data` file in the current directory
+    - `perf report` reads `perf.data` and shows where time was spent
+    - `perf top -p <pid>` attaches to an already running process without restarting it, and shows a live list of functions sorted by CPU time
+    - Compile with `-g` so perf can show function names and source lines
 - Objdump: objdump (part of the GNU Binutils) is a program for displaying various information about object files.
-- `ps aux` can also be used to view the memory and cpu usage of the currently running application.
-    - Usage : ps aux | grep <executable_name>
-- Readelf
+- `ps aux | grep <executable_name>` shows the memory and CPU usage of a running process.
+- readelf: for example, to see which compiler flags a binary was built with:
     - `$ gcc -O2 -frecord-gcc-switches a.c`
     - `$ readelf -p .GCC.command.line a.out`
 
@@ -501,12 +462,12 @@ Debugging:
 - General purpose debuggers: GDB, RR
 - Memory error detectors: valgrind's memcheck, AddressSanitizers
 - Thread error detectors: ThreadSanitizer
-- Tracing: ldd, strace
+- Tracing: strace (system calls), ltrace (library calls). `ldd` lists the shared libraries a binary depends on
 - OpenGL: apitrace
 
 Profiling:
 
-- CPU: valgrind's callgrind, Linux perf, Intel VTune Amplifier XE
+- CPU: valgrind's callgrind, Linux perf, Intel VTune Profiler
 - Heap memory: valgrind's massif, heaptrack
 - OpenGL: apitrace
 - System-wide: LTTng
@@ -517,14 +478,13 @@ Testing:
 - Code coverage: gcov
 
 
-### References:
+### References
 - [https://www.einfochips.com/wp-content/uploads/resources/a-practical-approach-to-optimize-code-implementation.pdf](https://www.einfochips.com/wp-content/uploads/resources/a-practical-approach-to-optimize-code-implementation.pdf)
 - [https://missing.csail.mit.edu/2020/debugging-profiling/](https://missing.csail.mit.edu/2020/debugging-profiling/)
 - [https://www.quora.com/What-is-profiling-in-programming-and-how-do-I-get-started-in-profiling-my-source-code-in-C++](https://www.quora.com/What-is-profiling-in-programming-and-how-do-I-get-started-in-profiling-my-source-code-in-C++)
 - [https://en.wikibooks.org/wiki/Optimizing_C%2B%2B/Writing_efficient_code/Performance_improving_features](https://en.wikibooks.org/wiki/Optimizing_C%2B%2B/Writing_efficient_code/Performance_improving_features)
-- [https://missing.csail.mit.edu/2020/debugging-profiling/](https://missing.csail.mit.edu/2020/debugging-profiling/)
 - [https://www.reddit.com/r/cpp_questions/comments/fxrkb6/learning_to_write_efficient_c/](https://www.reddit.com/r/cpp_questions/comments/fxrkb6/learning_to_write_efficient_c/)
 - [https://www.agner.org/optimize/optimizing_cpp.pdf](https://www.agner.org/optimize/optimizing_cpp.pdf)
 - [https://stackoverflow.com/questions/41725613/definition-of-debugging-profiling-and-tracing#:~:text=Remote%20debugging%20is%20the%20process,analysis%20tool%20called%20a%20profiler.](https://stackoverflow.com/questions/41725613/definition-of-debugging-profiling-and-tracing#:~:text=Remote%20debugging%20is%20the%20process,analysis%20tool%20called%20a%20profiler.)
 - [https://man7.org/linux/man-pages/man1/g++.1.html](https://man7.org/linux/man-pages/man1/g++.1.html)
-- [https://www.linkedin.com/advice/0/whats-best-way-determine-data-structure-algorithm-right-qtw0c](https://www.linkedin.com/advice/0/whats-best-way-determine-data-structure-algorithm-right-qtw0c?utm_source=share&utm_campaign=copy_contribution_link&utm_medium=member_desktop&contributionUrn=urn%3Ali%3Acomment%3A%28articleSegment%3A%28urn%3Ali%3AlinkedInArticle%3A7151999305568931840%2C7151999307347382273%29%2C7152191285741674496%29&articleSegmentUrn=urn%3Ali%3AarticleSegment%3A%28urn%3Ali%3AlinkedInArticle%3A7151999305568931840%2C7151999307347382273%29&dashContributionUrn=urn%3Ali%3Afsd_comment%3A%287152191285741674496%2CarticleSegment%3A%28urn%3Ali%3AlinkedInArticle%3A7151999305568931840%2C7151999307347382273%29%29)
+- [https://www.linkedin.com/advice/0/whats-best-way-determine-data-structure-algorithm-right-qtw0c](https://www.linkedin.com/advice/0/whats-best-way-determine-data-structure-algorithm-right-qtw0c)

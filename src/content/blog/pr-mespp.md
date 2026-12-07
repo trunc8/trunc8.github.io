@@ -27,10 +27,10 @@ In Multi-robot Efficient Search Path Planning (MESPP), a team of robots is taske
 In this paper, we assume that the target is non-adversarial. This simply means that the target doesn't try to foil the capture team's plans and sticks to its pre-defined course of actions.
 
 #### NP-Hard
-NP-Hard problems are a class of problems, for which no polynomial-time algorithms are known to exist as yet. An NP-Hard problem can be reduced to any other problem in the NP-Hard class of problems in polynomial time. Once the given problem is proven to be NP-Hard, we can convert it to more familiar versions of NP-Hard problems for which (non-polynomial time) algorithms are known.
+A problem is NP-Hard if every problem in NP can be reduced to it in polynomial time, so it is at least as hard as the hardest problems in NP. No polynomial-time algorithm is known for any NP-Hard problem. MESPP is NP-Hard, which is why exact solutions require search over an exponentially large space of joint paths, and why the efficiency of that search (here, through a MILP solver's branch-and-bound) matters.
 
 #### MILP
-Mixed Integer Linear Programming (MILP) is an optimization problem where only some variables are constrained to be integers, while other variables can be non-integers. It deals with linear objective function subjected to linear constraints.
+Mixed Integer Linear Programming (MILP) is an optimization problem where some (but not necessarily all) variables are constrained to be integers, while other variables can be non-integers. It deals with linear objective function subjected to linear constraints.
 
 #### Explicit Coordination
 All robots participate in the path-planning for all robots (thus, planning in the joint path space).
@@ -43,22 +43,22 @@ Target was present within sensing range but the capture robot missed it.
 
 #### Arbitrary Capture Ranges vs Same Vertex Capture
 How far the capture robot's sensing range can reach. Analogously, how close the capture team robots need to be to the moving target to declare the target as captured.
-Single vertex capture means that the searcher and object must be on the same vertex to declare that target has been captured.
+Same vertex capture means that the searcher and object must be on the same vertex to declare that target has been captured.
 
 
 ### Environment Representation
-- We use $G = (V, E)$, as an undirected, connected, and simple graph representing a known environment with $V = {1, 2, . . ., n}$
+- We use $G = (V, E)$, as an undirected, connected, and simple graph representing a known environment with $V = \{1, 2, \dots, n\}$
 - There are $n$ vertices; Discrete time intervals; There are $m$ searchers
 
 ### Optimization Problem: Objective
 
-$$\mathbf{\pi^*} = argmax_{\pi \in P} \sum_{t=0}^{\tau} \gamma^t b_c(t) $$
+$$\mathbf{\pi^*} = \arg\max_{\pi \in P} \sum_{t=0}^{\tau} \gamma^t b_c(t) $$
 
 - $\mathbf{\pi^*}$: We're trying to optimize the path taken by ALL searchers to maximize our probability of capturing the target at the earliest time.
-Let's say we capture the target much before the deadline $\tau$, $b_c(t)$ will become 1 for the remaining time duration, automatically becoming the optimal solution
+$b_c(t)$ is the probability that the target has been captured by time $t$. Summing it over time (with discounting) rewards plans that raise the capture probability early
 - $P$: set of all possible [joint paths](#explicit-coordination) across all searchers
 - $\gamma^t$: $\gamma$ is discount factor (Discounting is done by raising to time t)
-- $\gamma$ is a number less than 1, the purpose is to give greater weight to finding the object sooner.
+- $\gamma \in (0, 1)$, and the purpose is to give greater weight to finding the object sooner.
 
 ### Optimization Problem: Constraints
 #### Legal Path for Searchers
@@ -79,7 +79,7 @@ $$ x_{v_o^s}^{s,0} = 1 = \sum_{ j \in \delta'(v_o^s)} y_{v_o^s j}^{s,0} = \sum_{
 
 $$ x_v^{s,t} = \sum_{ j \in \delta'(v) \,\cap\, V^{s,t}(t-1) } y_{j v}^{s,t-1} = \sum_{ i \in \delta'(v)} y_{v i}^{s,t}, \forall (v,t < \tau) \in V^{s,t}$$
 
-$$ x_v^{s,\tau} = \sum_{ j \in \delta'(v) \,\cap\, V^{s,t}(\tau-1) } y_{j v}^{s,\tau-1} = y_{v v_g}^{s,\tau}, \forall (v,t < \tau) \in V^{s,t}(\tau)$$
+$$ x_v^{s,\tau} = \sum_{ j \in \delta'(v) \,\cap\, V^{s,t}(\tau-1) } y_{j v}^{s,\tau-1} = y_{v v_g}^{s,\tau}, \forall v \in V^{s,t}(\tau)$$
 
 - The first constraint:
     + Presence of searcher s at its start location is 1 (by definition)
@@ -112,15 +112,15 @@ $$ \alpha_v^t = \sum_{u \in V} \mathbf{M}_{uv} \beta_u^{t-1}, \forall v\in V, t\
 
 #### Capture Events in Same Vertex, Binary Detection
 
-We introduce another binary variable, $\psi_v^t = 1 \iff  \exists$ atleast one searcher is located in v at t
+We introduce another binary variable, $\psi_v^t = 1 \iff  \exists$ at least one searcher is located in v at t
 
 $$ \beta_v^t = \alpha_v^t (1-\psi_v^t), \forall t \in T, v \in V $$
 
-- If at least one searcher is present in vertex v, we assume the worst (no target present) and update the belief as 0
-- Note that we're planning for the future, so we have not actually moved t steps into the future and done a real observation
+- If at least one searcher is present in vertex v, then with perfect (binary, no false negative) detection the target cannot be at v and still uncaptured. So the belief $\beta_v^t$ becomes 0, and that probability mass moves to the capture state $c$
+- Note that we're planning for the future, so this is the expected belief under the plan, not the result of a real observation
 - If no searcher is present in vertex v, the best that we can predict is from the belief propagation using the motion model
 
-The model is non linear so we linearize it as follows
+The product $\alpha_v^t (1-\psi_v^t)$ is nonlinear (a continuous variable times a binary variable), so we replace it with an exact linear reformulation
 
 $$ \beta_v^t \leq 1-\psi_v^t $$
 
@@ -132,11 +132,11 @@ $$ \psi_v^t \in \{0,1\} $$
 
 The beauty in the above linearization is if you substitute $\psi_v^t$ as 0 or 1, the result is same from the non-linear equation and the linear formulation. (If you're working this out, keep in mind that $\beta_v^t$ is lower bounded at 0)
 
-If all searchers are in vertex v at time t, $\psi_v^t$ = 1 then equality holds
+The next two constraints tie $\psi_v^t$ to the searcher positions. The first forces $\psi_v^t = 1$ whenever at least one searcher is at v (the left side can be as large as $m$):
 
 $$ \sum_{s \in S\, s.t.\, v\in V^{s,t}(t)} x_v^{s,t} \leq m\psi_v^t, \forall v\in V, t\in T $$
 
-If however no searcher is in v equality holds
+The second forces $\psi_v^t = 0$ when no searcher is at v:
 
 $$ \psi_v^t \leq \sum_{s \in S \, s.t.\, v\in V^{s,t}(t)} x_v^{s,t}, \forall v\in V, t\in T $$
 
@@ -150,7 +150,7 @@ If we have sufficiently explored all vertices where we suspect the target to be 
 #### Capture Events Within Given Range, Binary Detection
 Just 2 equations change (related to capture). The searcher s is located at u, to detect the object within the sensing range of vertex v
 
-$$ \sum_{s \in S} \sum_{u \in V^{s,t}(t)\, s.t.\, \mathbf{C}_{v,0}^{s,u}=1} x_v^{s,t} \leq m\psi_v^t, \forall v\in V, t\in T $$
+$$ \sum_{s \in S} \sum_{u \in V^{s,t}(t)\, s.t.\, \mathbf{C}_{v,0}^{s,u}=1} x_u^{s,t} \leq m\psi_v^t, \forall v\in V, t\in T $$
 
 $$ \psi_v^t \leq \sum_{s \in S} \sum_{u \in V^{s,t}(t)\, s.t.\, \mathbf{C}_{v,0}^{s,u}=1} x_u^{s,t}, \forall v\in V, t\in T $$
 
@@ -163,7 +163,7 @@ Conversion of a complex mathematical problem into constrained parameter optimiza
 
 #### Presolve level
 Presolve is a preprocess of the Linear Programming model. It looks for ways to simplify it. For example it can delete unused variables and restrictions. Substitute fixed variable values by a constant and so on. The result is a new model that is less complex than the original model and likely solves faster.
-Usually, there are less variables and/or constraints in the presolved model.
+Usually, there are fewer variables and/or constraints in the presolved model.
 
 
 ### References

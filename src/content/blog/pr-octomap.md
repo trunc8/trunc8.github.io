@@ -23,21 +23,21 @@ The key characteristics that contribute to the efficiency of OctoMap are noted b
   *Fig 1: Octree storing free (shaded white), occupied (shaded black) and unexplored (dots) cells*
 
 - **Probabilistic Sensor Fusion Model**
-  $P(n\|z_{1:t})$ represents the probability of leaf node $n$ to be occupied given sensor measurements $z_{1:t}$
+  $P(n \mid z_{1:t})$ represents the probability of leaf node $n$ to be occupied given sensor measurements $z_{1:t}$
 
-  $$P(n\|z_{1:t}) = \left[1 + \frac{1-P(n\|z_t)}{P(n\|z_t)} \frac{1-P(n\|z_{1:t-1})}{P(n\|z_{1:t-1})} \frac{P(n)}{1-P(n)} \right]^{-1}$$
+  $$P(n \mid z_{1:t}) = \left[1 + \frac{1-P(n \mid z_t)}{P(n \mid z_t)} \frac{1-P(n \mid z_{1:t-1})}{P(n \mid z_{1:t-1})} \frac{P(n)}{1-P(n)} \right]^{-1}$$
 
   We introduce the log-odds notation and assume a uniform prior $P(n) = 0.5$
 
-  $$L(n) = log\left(\frac{P(n)}{1-P(n)}\right)$$
+  $$L(n) = \log\left(\frac{P(n)}{1-P(n)}\right)$$
 
   This allows us to simplify the update equation as follows
 
-  $$L(n\|z_{1:t}) = L(n\|z_{1:t-1}) + L(n\|z_{t})$$
+  $$L(n \mid z_{1:t}) = L(n \mid z_{1:t-1}) + L(n \mid z_{t})$$
 
-- **Clamping the Update Policy** This enables the map to adapt to dynamic changes in the environment.
+- **Clamping the Update Policy** The log-odds value of each node is clamped between $l_{min}$ and $l_{max}$. This bounds how confident a node can become, so the map can still adapt quickly to dynamic changes in the environment. It also means that stable nodes converge to exactly the same clamped value, which is what makes tree pruning (below) possible.
 
-  $$L(n\|z_{1:t}) = max( min(L(n\|z_{1:t-1})+L(n\|z_t), l_{max}), l_{min})$$
+  $$L(n \mid z_{1:t}) = \max\left( \min\left(L(n \mid z_{1:t-1})+L(n \mid z_t),\ l_{max}\right),\ l_{min}\right)$$
 
 - **Tree pruning**
   If all children of an inner node of the octree are known to have the same occupancy probability, the children are pruned. This is lossless as the parent still contains the occupancy probability value. Tree pruning, carried out recursively, drastically reduces memory utilisation and speeds up map updates.

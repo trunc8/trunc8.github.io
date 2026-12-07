@@ -15,32 +15,32 @@ allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
 allowfullscreen></iframe>
 
 ### Use Case
-First responder personnel (FPR) receives a disaster alert for trapped victims in a building, but unsafe conditions prevent entry due to unknown hazard conditions (e.g., fire/radiation). DarkBot enters the cluttered area with narrow pathways, performing exploration, reconstructing a 3D map, and marking survivors on the map. Collected information by DarkBot is sent back to FRPs, providing indoor structure insights and victim location
+First responders (FRPs) receive a disaster alert for trapped victims in a building, but unsafe conditions prevent entry due to unknown hazard conditions (e.g., fire/radiation). DarkBot enters the cluttered area with narrow pathways, performing exploration, reconstructing a 3D map, and marking survivors on the map. The information collected by DarkBot is sent back to the FRPs, giving them the indoor layout and victim locations.
 
 ### TARE Planner
-The system performs area coverage to locate humans based on TARE planner. Conducts mapping and localization within unknown environments. Inputs include robot pose, Velodyne point cloud data, and terrain maps. Output is the subsequent waypoint that the robot must visit next. Solves the problem as a Traveling Salesman Problem (TSP), with an A* path between consecutive viewpoints and refines it for smoother robot navigation
+The robot explores the area to locate humans using the TARE exploration planner. TARE does not do localization itself; it takes the robot pose (from Super Odometry), the registered Velodyne point cloud, and the terrain map as inputs. Its output is the next waypoint the robot should visit. It orders the viewpoints to visit by solving a Traveling Salesman Problem (TSP), connects consecutive viewpoints with A* paths, and refines the result for smoother robot navigation.
 
 ### Position Controller
-Aligns itself with the active waypoint and proceeds toward it. Leverages the robot's omni-directional motion capability. Proportional controller outperformed more complex local planners across various scenarios
+The robot turns toward the active waypoint and moves to it, using the quadruped's omnidirectional motion. A simple proportional controller outperformed more complex local planners in our test scenarios.
 
 ### Safety Protocols
-Robot halts if the planner uncertainty exceeds threshold or if requested command velocity is deemed unsafe. High-frequency command "permission to move" is sent from the operator, the robot pauses if loses connection
+The robot halts if the planner uncertainty exceeds a threshold or if the requested command velocity is deemed unsafe. The operator sends a high-frequency "permission to move" signal, and the robot pauses if it loses that connection.
 
 ### Hardware Challenges
 - Networking issues
-- Superodometry state estimation diverging due to hardware issue
+- Super Odometry state estimation diverging due to a hardware issue
 - Network latency while running NMPC controller
 - Transfer working code from x86 to ARM computer
 
 ### MMPUG Stack
 - `registered_scan` (Fuse lidar and IMU)
 - `terrain_map` (Terrain Analysis)
-- `state_estimation` (Superodometry)
+- `state_estimation` (Super Odometry)
 
 ### Joint Level Controller
-Non-linear model predictive controller (NMPC) designed to convert the center of mass trajectory into precise joint states. Responding swiftly to environmental disturbances, the joint controller solves a high-frequency whole-body optimization problem, generating accurate joint torques as output. Leveraging the SQP algorithm from ETH Zurich's OCS2 package, the optimization process ensures efficient and effective problem-solving.
+Two layers. A nonlinear model predictive controller (NMPC) uses the SQP solver from ETH Zurich's OCS2 package to plan the base motion, foot trajectories and contact forces over a short horizon. A whole-body controller (WBC) then tracks that plan at a higher rate, solving a quadratic program each control step to output joint torques. The WBC is what reacts to disturbances between NMPC updates.
 
 
 
 ### Results
-Devised non-linear model predictive control tracked using reactive whole-body control and deployed to quadruped. Implemented safety features for disaster sites & demonstrated on-demand temporary takeover by safety operator. Integrated localization (Superodometry), controller (custom), and exploration (TARE Planner) sub-systems. Demonstrated robust exploration at 16.5 m²/min coverage rate in an unknown, cluttered room with trapped humans
+Devised non-linear model predictive control tracked using reactive whole-body control and deployed to quadruped. Implemented safety features for disaster sites & demonstrated on-demand temporary takeover by safety operator. Integrated localization (Super Odometry), controller (custom), and exploration (TARE Planner) sub-systems. Demonstrated robust exploration at 16.5 m²/min coverage rate in an unknown, cluttered room with trapped humans

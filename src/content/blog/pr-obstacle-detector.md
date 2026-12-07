@@ -14,7 +14,7 @@ This paper[^1] attempts to solve the correspondence and the update problem while
 
 
 ### Background on some Terminology
-1. **Mixed pixels**: A "mixed pixel" results from the fact that individual areas consisting of different features or classes may be below (are smaller than) the resolution of the sensor. The resulting spectral content is then a composite or weighted average of the spectral responses from each internal class
+1. **Mixed pixels**: When a laser beam hits the edge of an object, part of its footprint falls on the object and part on the background. The returned range is then somewhere in between the two surfaces, producing spurious points that belong to neither
 2. **Iterative End Point Fit algorithm**: An algorithm that decimates a curve composed of line segments to a similar curve with fewer points. The steps are succinctly listed in the Wikipedia page[^2]
 
 
@@ -25,7 +25,8 @@ This paper[^1] attempts to solve the correspondence and the update problem while
 4. Merging segments: Find pairs of segments that potentially comprise a single object. This is checked in two parts:
     - Connectivity test: If both segments are close to each other.
     - Spread test: If both segments are collinear.
-The extracted segments constitute set L
+
+   The extracted segments constitute set L
 5. Extracting circles: Consider the line segment to be the base of an equilateral triangle and draw its circumcircle. If the resulting radius is less than a user-defined threshold, the circle is added to the set C
 
 
