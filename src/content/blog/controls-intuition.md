@@ -84,7 +84,7 @@ $$
 
 #### LQR
 - The case where the system dynamics are described by a set of linear differential equations and the cost is described by a quadratic function is called the LQ problem
-- The LQR (linear–quadratic regulator) is the optimal solution to the LQ problem — it provides the state-feedback gain that minimizes the quadratic cost
+- The LQR (linear–quadratic regulator) is the optimal solution to the LQ problem. It provides the state-feedback gain that minimizes the quadratic cost
 - LQR is optimal for linear systems with quadratic cost and full state observation
 
 $$

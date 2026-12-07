@@ -30,14 +30,14 @@ The algorithm adds a human-in-the-loop correction procedure where an operator ca
 We ran a progression of experiments:
 
 1. **Sim validation**: Ported the HIL-SERL demo from MuJoCo Franka to SO-101 in Isaac Sim, achieving successful cube picking after ~1 hour of training
-2. **Sim-to-real attempt**: Trained for 16 hours in Isaac Sim and attempted direct transfer to hardware — this failed due to the large sim-to-real gap (visual differences, camera mounting, shadows)
+2. **Sim-to-real attempt**: Trained for 16 hours in Isaac Sim and attempted direct transfer to hardware. This failed due to the large sim-to-real gap (visual differences, camera mounting, shadows)
 3. **Fine-tuning from sim checkpoint**: Resumed training on real hardware from the sim-trained checkpoint, achieving successful picks after ~4 hours of additional real-world training
 4. **Training from scratch on hardware**: With tighter workspace bounds, achieved a working pick policy in approximately 40 minutes of real-world training
 
 ## Key Findings
 
 - HIL-SERL can learn manipulation policies on hardware from scratch within 40 minutes with appropriately constrained workspace bounds
-- The sim-to-real gap for vision-based policies remains significant — direct transfer failed, and it's unclear if sim pretraining provided meaningful benefit
+- The sim-to-real gap for vision-based policies remains significant. Direct transfer failed, and it's unclear if sim pretraining provided meaningful benefit
 - RL data collection via interventions is less tedious than collecting full demonstration trajectories for imitation learning
 - Strict workspace bounds around the task area dramatically improved sample efficiency by reducing irrelevant exploration
 

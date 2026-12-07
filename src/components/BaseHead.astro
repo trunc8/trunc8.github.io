@@ -5,7 +5,7 @@ interface Props {
   ogImage?: string;
 }
 
-const { title, description = "Siddharth Saha — Robotics & ML Engineer. Building intelligent robots at Tesla.", ogImage = "/img/profile-pic.jpg" } = Astro.props;
+const { title, description = "Siddharth Saha, Robotics & ML Engineer at Tesla working on Optimus.", ogImage = "/img/profile-pic.jpg" } = Astro.props;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const ogImageURL = new URL(ogImage, Astro.site);
 // The default image is a square headshot; a large-image card would crop it badly.

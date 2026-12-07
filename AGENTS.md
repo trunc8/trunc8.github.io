@@ -160,6 +160,11 @@ Each project in `src/content/projects/` must have:
 - `videoId` extracted from YouTube URL if a demo video exists
 - Date format: `Mon 'YY` or `Mon 'YY - Mon 'YY`
 
+### Copy Style
+
+- No em dashes in user-facing text; use periods or commas
+- Plain, factual sentences. Avoid marketing filler ("building intelligent robots that...", "through the lens of...")
+
 ### Blog Posts
 
 Each post in `src/content/blog/` must have:
